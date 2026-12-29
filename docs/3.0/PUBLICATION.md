@@ -168,7 +168,7 @@ Unresolved functional/test items carried over from 3.0 verification:
 - Source publication commit: `58001b633fde231d6873ed03634088964f1fd777` —
   `Publish complete Raye Shade 3.0 source`
 - Pull request: https://github.com/Raye-Linux/raye-shade/pull/8 — targets
-  `dev`, opened 2026-12-20, **open and not merged** (no auto-merge)
+  `dev`, opened and merged 2026-12-20 (merge commit `3c52d8a`)
 - Change counts vs. `dev`: 18,119 added, 3 modified (`.gitignore`, `README.md`,
   `tests/test_overlay.py`), 0 deleted, 140 existing files unchanged; 18,262
   tracked paths total (13,002 regular files + 5,260 relative symlinks)
