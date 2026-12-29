@@ -497,6 +497,29 @@ def test_kali_only_tool_is_installed_in_the_container(tmp_path):
     assert by_id(inventory(tmp_path))["metasploit-framework"]["state"] == "absent"
 
 
+def test_kali_tool_with_wrong_launcher_is_failing_and_repairable(tmp_path):
+    add_base(tmp_path)
+    add_exec(tmp_path, "usr/bin/podman")
+    add_exec(tmp_path, "usr/bin/raye-security-tools")
+    add_exec(tmp_path, "usr/bin/echo")
+    tool = mod.BY_ID["metasploit-framework"]
+    launcher = tmp_path / "usr/local/share/applications" / mod.launcher_id_for(tool)
+    write_file(tmp_path, str(launcher.relative_to(tmp_path)),
+               "[Desktop Entry]\nType=Application\nName=Metasploit\n"
+               "Exec=/usr/bin/echo\n")
+
+    rec = by_id(inventory(tmp_path))[tool["id"]]
+    assert rec["state"] == "installed-but-failing"
+    assert rec["reason"] == "launcher-exec-missing"
+    assert rec["launcher_ok"] is False
+    assert rec["can_repair"] is True
+
+    repair = run_cli("repair", tool["id"], "--root", str(tmp_path), "--json")
+    assert repair.returncode == 0, repair.stderr
+    payload = json.loads(repair.stdout)
+    assert payload["plan"] == [f"write launcher /{launcher.relative_to(tmp_path).as_posix()}"]
+
+
 def test_failed_container_step_writes_no_launcher(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "container_exists", lambda: False)
     actions = [{"kind": "container"}, mod.launcher_action(mod.BY_ID["nuclei"])]

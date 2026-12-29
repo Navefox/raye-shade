@@ -369,7 +369,7 @@ def read_launcher(root, launcher_id):
     return True, []
 
 
-def launcher_command_ok(root, parts, tid):
+def launcher_command_ok(root, parts, tid, extra=False):
     """A desktop Exec line can name a bare command, an absolute path, or the
     Raye Shade wrapper that carries the tool id."""
     if not parts:
@@ -382,6 +382,8 @@ def launcher_command_ok(root, parts, tid):
         resolved = found[1] if found else None
     if resolved is None:
         return False
+    if extra:
+        return os.path.basename(command) == "raye-security-tools" and parts[1:] == ["open", tid]
     if os.path.basename(command) == LAUNCHER_WRAPPER:
         return len(parts) == 2 and parts[1] == tid
     return True
@@ -450,7 +452,8 @@ def probe_tool(tool, root, dpkg, compat=None):
     launcher_exec = launcher_parts[0] if launcher_parts else ""
     launcher_ok = False
     if launcher_exists and launcher_parts:
-        launcher_ok = launcher_command_ok(root, launcher_parts, tid)
+        launcher_ok = launcher_command_ok(root, launcher_parts, tid,
+                                          extra=bool(tool.get("extra")))
     first = next((resolved[c] for c in commands if resolved.get(c)), None)
     found_path = first[0] if first else ""
     src = ""
@@ -503,6 +506,10 @@ def probe_tool(tool, root, dpkg, compat=None):
         elif find_command(root, "podman") is None:
             record.update(state="installed-but-failing", reason="podman-missing",
                           detail="The Kali container needs podman, which is missing.",
+                          can_repair=True, can_uninstall=True, runtime_ok=False)
+        elif not launcher_ok:
+            record.update(state="installed-but-failing", reason="launcher-exec-missing",
+                          detail=f"Launcher command is not resolvable: {launcher_exec or '(none)'}",
                           can_repair=True, can_uninstall=True, runtime_ok=False)
         else:
             detail = "Installed in the Kali container."
