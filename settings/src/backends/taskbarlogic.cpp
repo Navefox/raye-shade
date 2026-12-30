@@ -304,13 +304,20 @@ QJsonArray searchOps(const State &state, const QString &mode)
         if (!start)
             continue;
         const auto found = all(panel, milou);
-        if (mode == QLatin1String("icon") && !panel.laidOut)
-            continue;
         if (mode == QLatin1String("hidden")) {
             for (const Widget *w : found)
                 ops.append(removeOp(*w));
         } else if (mode == QLatin1String("icon") && found.isEmpty()) {
-            ops.append(addAfter(panel, *start, milou));
+            if (panel.laidOut) {
+                ops.append(addAfter(panel, *start, milou));
+            } else {
+                // Plasma can report an AppletOrder that doesn't match its
+                // applet geometry. Don't leave the setting stuck off: add the
+                // widget at the panel's end when its exact slot is unknown.
+                ops.append(QJsonObject{{QStringLiteral("op"), QStringLiteral("add")},
+                                       {QStringLiteral("panel"), panel.id},
+                                       {QStringLiteral("plugin"), milou}});
+            }
         }
     }
     return ops;
@@ -331,10 +338,19 @@ QJsonArray taskViewOps(const State &state, bool on, const QString &desktopUrl)
         if (!on) {
             for (const Widget *w : found)
                 ops.append(removeOp(*w));
-        } else if (found.isEmpty() && panel.laidOut) {
+        } else if (found.isEmpty()) {
             // after search when there is one, as Windows orders them
             const Widget *s = first(panel, milou);
-            QJsonObject add = addAfter(panel, s ? *s : *start, icon);
+            QJsonObject add;
+            if (panel.laidOut) {
+                add = addAfter(panel, s ? *s : *start, icon);
+            } else {
+                // The applet order can be inconsistent with geometry. Appending
+                // is safer than silently rejecting an enabled task view item.
+                add = {{QStringLiteral("op"), QStringLiteral("add")},
+                       {QStringLiteral("panel"), panel.id},
+                       {QStringLiteral("plugin"), icon}};
+            }
             add.insert(QStringLiteral("args"), QJsonArray{desktopUrl});
             ops.append(add);
         }
