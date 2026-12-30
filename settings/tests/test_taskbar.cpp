@@ -320,7 +320,7 @@ private Q_SLOTS:
     }
 
     // the panel's order wins over the places the applets seem to have;
-    // when they disagree (a locked screen) nothing is added or replaced
+    // when they disagree, additions go at the end where no slot is needed
     void orderAndPlaces()
     {
         QByteArray json = desktop;
@@ -329,8 +329,12 @@ private Q_SLOTS:
         QCOMPARE(state.panels[0].widgets.first().plugin, TaskbarLogic::iconTasks);
         QVERIFY(!state.panels[0].laidOut); // every applet at x 0
         QVERIFY(state.panels[1].laidOut); // no order known: as given
-        QVERIFY(searchOps(state, QStringLiteral("icon")).isEmpty());
-        QVERIFY(taskViewOps(state, true, QString()).isEmpty());
+        const QJsonArray search = searchOps(state, QStringLiteral("icon"));
+        QCOMPARE(search.size(), 1);
+        QVERIFY(!search.first().toObject().contains(QStringLiteral("x")));
+        const QJsonArray taskView = taskViewOps(state, true, QString());
+        QCOMPARE(taskView.size(), 1);
+        QVERIFY(!taskView.first().toObject().contains(QStringLiteral("x")));
         QVERIFY(combineOps(state, QStringLiteral("never")).isEmpty());
         // what needs no place still happens
         QCOMPARE(autoHideOps(state, true).size(), 1);
