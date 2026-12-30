@@ -401,6 +401,20 @@ bool AppearanceSettings::applyTheme(const QString &id)
         } else {
             applyAccent(accent);
         }
+        // Applying a third-party look-and-feel changes kdeglobals' icon
+        // theme too. When returning to one of Rift's own themes, restore its
+        // matching icon theme explicitly so Breeze cannot leave the icons
+        // stuck on Breeze.
+        QString iconTheme;
+        if (id == night)
+            iconTheme = QStringLiteral("Rift-Dark");
+        else if (id == day)
+            iconTheme = QStringLiteral("Rift");
+        if (!iconTheme.isEmpty()) {
+            KConfigGroup icons = globals()->group(QStringLiteral("Icons"));
+            icons.writeEntry(QStringLiteral("Theme"), iconTheme);
+            icons.sync();
+        }
         // the theme names its own Plasma style: put the glass back
         applyPlasmaStyle(AddonsSettings::glassyEnabled());
         applyFloating(AddonsSettings::floatingTaskbarEnabled());
