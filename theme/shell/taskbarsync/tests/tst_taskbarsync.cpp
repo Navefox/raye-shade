@@ -326,6 +326,15 @@ private Q_SLOTS:
         QCOMPARE(runSwitch(scene, u"apply"_s, u"__printed.join('')"_s), u"rift-taskbar-switch: switched 1\n"_s);
     }
 
+    void switchRestoresAMissingTray()
+    {
+        const QString scene = u"var m = __mainTaskbar(); var trays = m.widgets('org.kde.plasma.systemtray');"
+                              "m.applets.splice(m.applets.indexOf(trays[0]), 1);"_s;
+        QCOMPARE(runSwitch(scene, u"apply"_s,
+                           u"__panels[0].applets.map(function (a) { return a.plugin; }).join(',')"_s),
+                 u"org.rift.start,org.rift.taskbar,org.kde.plasma.systemtray,org.rift.clock"_s);
+    }
+
     void switchNeedsTheRiftApplets()
     {
         QCOMPARE(runSwitch(u"var m = __mainTaskbar(); knownWidgetTypes = ['org.rift.taskbar'];"_s, u"apply"_s,
