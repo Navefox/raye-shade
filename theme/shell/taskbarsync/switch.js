@@ -143,8 +143,8 @@ function replace(old) {
     p.addWidget("org.rift.start");
     p.addWidget("org.rift.taskbar");
     var oldTrays = old.widgets(TRAY);
+    var tray = p.addWidget(TRAY);
     if (oldTrays.length > 0) {
-        var tray = p.addWidget(TRAY);
         var from = trayBox(oldTrays[0]);
         var to = trayBox(tray);
         for (var t = 0; t < TRAY_KEYS.length; ++t) {
