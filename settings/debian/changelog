@@ -1,5 +1,6 @@
 rift-settings (2.0.1+rift1) resolute; urgency=medium
 
+  * Restore the matching Raye icon theme when switching back from Breeze.
   * Light/Dark switching synchronises GTK 3/4 and libadwaita right after
     plasma-apply-lookandfeel, so apps follow at once.
   * Wallpaper scanning and previews pick the supplied Dark/Light wallpapers

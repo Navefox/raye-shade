@@ -484,6 +484,27 @@ private Q_SLOTS:
         QVERIFY(!list.at(2).toMap().value(QStringLiteral("rift")).toBool());
     }
 
+    void applyingRiftThemeRestoresItsIconTheme()
+    {
+        const QString theme = m_share + QLatin1String("/plasma/look-and-feel/org.rift.night.desktop");
+        writeFile(theme + QLatin1String("/metadata.json"),
+                  R"({"KPlugin": {"Id": "org.rift.night.desktop", "Name": "Rift Night"}})");
+        const QString bin = m_dir.filePath(QStringLiteral("bin"));
+        const QString tool = bin + QLatin1String("/plasma-apply-lookandfeel");
+        writeFile(tool, "#!/bin/sh\nexit 0\n");
+        QVERIFY(QFile::setPermissions(tool, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        qputenv("PATH", bin.toUtf8());
+        writeFile(m_config + QLatin1String("/kdeglobals"), "[Icons]\nTheme=Breeze\n");
+
+        AppearanceSettings a;
+        QVERIFY(a.applyTheme(QStringLiteral("org.rift.night.desktop")));
+        qputenv("PATH", "/nonexistent");
+        QTRY_COMPARE_WITH_TIMEOUT(KSharedConfig::openConfig(QStringLiteral("kdeglobals"))
+                                      ->group(QStringLiteral("Icons"))
+                                      .readEntry("Theme", QString()),
+                                  QStringLiteral("Rift-Dark"), 5000);
+    }
+
     void modes()
     {
         QCOMPARE(AppearanceSettings::modeOf(QStringLiteral("RiftNight"), QColor()), QStringLiteral("dark"));
